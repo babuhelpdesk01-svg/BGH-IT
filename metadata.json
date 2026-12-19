@@ -1,0 +1,6 @@
+{
+  "name": "CareDesk",
+  "description": "Hospital portal for patient serial booking with instant doctor messaging, all departments, IT officer and doctor support, medical store updates, ads campaigns, multi-language and dark/light themes, strict privacy controls, and 24/7 instant helpline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

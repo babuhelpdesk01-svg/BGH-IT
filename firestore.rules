@@ -1,0 +1,341 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTs(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidUserProfile(data) {
+      return isValidString(data.userId, 1, 128) &&
+             isValidString(data.displayName, 1, 100) &&
+             isValidString(data.email, 3, 200) &&
+             data.role in ['PATIENT_STAFF', 'ADMIN'] &&
+             isValidTs(data.createdAt) &&
+             isValidTs(data.updatedAt);
+    }
+
+    function isValidUserPreferences(data) {
+      return isValidString(data.userId, 1, 128) &&
+             data.darkTheme is bool &&
+             isValidString(data.languageCode, 2, 16) &&
+             data.privacyModeEnabled is bool &&
+             data.maskPatientData is bool &&
+             data.secureScreenEnabled is bool &&
+             data.autoLockEnabled is bool &&
+             data.pinEnabled is bool &&
+             isValidOptionalString(data, 'pinSalt', 128) &&
+             isValidOptionalString(data, 'pinHash', 128) &&
+             isValidTs(data.updatedAt);
+    }
+
+    function isValidSerialBooking(data) {
+      return isValidString(data.userId, 1, 128) &&
+             isValidString(data.serialNumber, 2, 32) &&
+             data.serialSequence is int && data.serialSequence >= 1 && data.serialSequence <= 999999 &&
+             isValidString(data.departmentId, 1, 64) &&
+             isValidString(data.departmentName, 1, 100) &&
+             isValidString(data.doctorId, 1, 64) &&
+             isValidString(data.doctorName, 1, 100) &&
+             isValidString(data.doctorRoom, 1, 64) &&
+             isValidString(data.patientName, 2, 100) &&
+             data.patientAge is int && data.patientAge >= 0 && data.patientAge <= 130 &&
+             isValidString(data.patientPhone, 4, 32) &&
+             isValidString(data.visitDate, 4, 32) &&
+             isValidString(data.timeSlot, 2, 64) &&
+             isValidString(data.reason, 2, 400) &&
+             data.urgency in ['ROUTINE', 'PRIORITY', 'URGENT'] &&
+             data.status in ['CONFIRMED', 'CHECKED_IN', 'COMPLETED', 'CANCELLED'] &&
+             isValidString(data.doctorMessageId, 1, 128) &&
+             data.doctorMessageStatus in ['DELIVERED', 'READ', 'ACKNOWLEDGED'] &&
+             isValidTs(data.createdAt) &&
+             isValidTs(data.updatedAt);
+    }
+
+    function isValidDoctorMessage(data) {
+      return isValidString(data.userId, 1, 128) &&
+             isValidString(data.bookingId, 1, 128) &&
+             isValidString(data.serialNumber, 2, 32) &&
+             isValidString(data.doctorId, 1, 64) &&
+             isValidString(data.doctorName, 1, 100) &&
+             isValidString(data.departmentName, 1, 100) &&
+             isValidString(data.patientDisplay, 2, 100) &&
+             isValidString(data.reason, 2, 400) &&
+             data.urgency in ['ROUTINE', 'PRIORITY', 'URGENT'] &&
+             isValidString(data.messageBody, 4, 800) &&
+             data.deliveryStatus in ['DELIVERED', 'READ', 'ACKNOWLEDGED'] &&
+             isValidTs(data.createdAt) &&
+             isValidTs(data.updatedAt);
+    }
+
+    function isValidSupportTicket(data) {
+      return isValidString(data.userId, 1, 128) &&
+             data.targetType in ['IT_OFFICER', 'DOCTOR', 'HELPLINE'] &&
+             isValidString(data.targetName, 1, 100) &&
+             isValidString(data.category, 1, 80) &&
+             data.priority in ['NORMAL', 'HIGH', 'URGENT'] &&
+             isValidString(data.subject, 2, 140) &&
+             isValidString(data.description, 4, 1000) &&
+             isValidString(data.contactPhone, 0, 32) &&
+             data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED'] &&
+             isValidTs(data.createdAt) &&
+             isValidTs(data.updatedAt);
+    }
+
+    function isValidStoreUpdate(data) {
+      return isValidString(data.userId, 1, 128) &&
+             isValidString(data.title, 2, 140) &&
+             data.category in ['MEDICINE', 'EQUIPMENT', 'BLOOD_BANK', 'SURGICAL', 'NOTICE'] &&
+             isValidString(data.itemName, 2, 120) &&
+             data.stockStatus in ['IN_STOCK', 'RESTOCKED', 'LOW_STOCK', 'OUT_OF_STOCK'] &&
+             isValidString(data.quantityLabel, 1, 64) &&
+             isValidString(data.unitPrice, 0, 48) &&
+             isValidString(data.note, 0, 500) &&
+             isValidString(data.updatedBy, 1, 100) &&
+             isValidTs(data.createdAt) &&
+             isValidTs(data.updatedAt);
+    }
+
+    function isValidAdCampaign(data) {
+      return isValidString(data.userId, 1, 128) &&
+             isValidString(data.title, 2, 120) &&
+             isValidString(data.subtitle, 0, 260) &&
+             data.placement in ['HOME_BANNER', 'SERIAL_SLIP', 'DEPARTMENT_TOP', 'STORE_FEED'] &&
+             isValidString(data.targetAudience, 2, 80) &&
+             data.status in ['ACTIVE', 'PAUSED', 'ENDED'] &&
+             data.budgetUsd is number && data.budgetUsd >= 0 && data.budgetUsd <= 1000000 &&
+             data.impressions is int && data.impressions >= 0 && data.impressions <= 100000000 &&
+             data.clicks is int && data.clicks >= 0 && data.clicks <= 100000000 &&
+             isValidString(data.ctaLabel, 1, 48) &&
+             isValidTs(data.createdAt) &&
+             isValidTs(data.updatedAt);
+    }
+
+    function isValidPrivacyLog(data) {
+      return isValidString(data.userId, 1, 128) &&
+             isValidString(data.action, 2, 80) &&
+             isValidString(data.detail, 0, 400) &&
+             isValidTs(data.createdAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().role == 'PATIENT_STAFF' &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().role == existing().role &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /preferences/{prefId} {
+        allow get: if isValidId(userId) && isValidId(prefId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(prefId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'darkTheme', 'languageCode', 'privacyModeEnabled', 'maskPatientData', 'secureScreenEnabled', 'autoLockEnabled', 'pinEnabled', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'darkTheme', 'languageCode', 'privacyModeEnabled', 'maskPatientData', 'secureScreenEnabled', 'autoLockEnabled', 'pinEnabled', 'pinSalt', 'pinHash', 'updatedAt']) &&
+                         isValidUserPreferences(incoming());
+
+        allow update: if isValidId(userId) &&
+                         isValidId(prefId) &&
+                         isOwner(userId) &&
+                         isValidUserPreferences(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['darkTheme', 'languageCode', 'privacyModeEnabled', 'maskPatientData', 'secureScreenEnabled', 'autoLockEnabled', 'pinEnabled', 'pinSalt', 'pinHash', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(prefId) && isOwner(userId);
+      }
+
+      match /serial_bookings/{bookingId} {
+        allow get: if isValidId(userId) && isValidId(bookingId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(bookingId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'serialNumber', 'serialSequence', 'departmentId', 'departmentName', 'doctorId', 'doctorName', 'doctorRoom', 'patientName', 'patientAge', 'patientPhone', 'visitDate', 'timeSlot', 'reason', 'urgency', 'status', 'doctorMessageId', 'doctorMessageStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'serialNumber', 'serialSequence', 'departmentId', 'departmentName', 'doctorId', 'doctorName', 'doctorRoom', 'patientName', 'patientAge', 'patientPhone', 'visitDate', 'timeSlot', 'reason', 'urgency', 'status', 'doctorMessageId', 'doctorMessageStatus', 'createdAt', 'updatedAt']) &&
+                         isValidSerialBooking(incoming()) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/doctor_messages/$(incoming().doctorMessageId));
+
+        allow update: if isValidId(userId) &&
+                         isValidId(bookingId) &&
+                         isOwner(userId) &&
+                         isValidSerialBooking(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().serialNumber == existing().serialNumber &&
+                         incoming().serialSequence == existing().serialSequence &&
+                         incoming().doctorId == existing().doctorId &&
+                         incoming().doctorMessageId == existing().doctorMessageId &&
+                         existing().status in ['CONFIRMED', 'CHECKED_IN'] &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'doctorMessageStatus', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(bookingId) && isOwner(userId);
+      }
+
+      match /doctor_messages/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(messageId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'bookingId', 'serialNumber', 'doctorId', 'doctorName', 'departmentName', 'patientDisplay', 'reason', 'urgency', 'messageBody', 'deliveryStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'bookingId', 'serialNumber', 'doctorId', 'doctorName', 'departmentName', 'patientDisplay', 'reason', 'urgency', 'messageBody', 'deliveryStatus', 'createdAt', 'updatedAt']) &&
+                         isValidDoctorMessage(incoming());
+
+        allow update: if isValidId(userId) &&
+                         isValidId(messageId) &&
+                         isOwner(userId) &&
+                         isValidDoctorMessage(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().bookingId == existing().bookingId &&
+                         incoming().doctorId == existing().doctorId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['deliveryStatus', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+      }
+
+      match /support_tickets/{ticketId} {
+        allow get: if isValidId(userId) && isValidId(ticketId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(ticketId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'targetType', 'targetName', 'category', 'priority', 'subject', 'description', 'contactPhone', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'targetType', 'targetName', 'category', 'priority', 'subject', 'description', 'contactPhone', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidSupportTicket(incoming());
+
+        allow update: if isValidId(userId) &&
+                         isValidId(ticketId) &&
+                         isOwner(userId) &&
+                         isValidSupportTicket(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status != 'RESOLVED' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'priority', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(ticketId) && isOwner(userId);
+      }
+
+      match /store_updates/{updateId} {
+        allow get: if isValidId(userId) && isValidId(updateId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(updateId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'title', 'category', 'itemName', 'stockStatus', 'quantityLabel', 'unitPrice', 'note', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'category', 'itemName', 'stockStatus', 'quantityLabel', 'unitPrice', 'note', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                         isValidStoreUpdate(incoming());
+
+        allow update: if isValidId(userId) &&
+                         isValidId(updateId) &&
+                         isOwner(userId) &&
+                         isValidStoreUpdate(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'itemName', 'stockStatus', 'quantityLabel', 'unitPrice', 'note', 'updatedBy', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(updateId) && isOwner(userId);
+      }
+
+      match /ads_campaigns/{campaignId} {
+        allow get: if isValidId(userId) && isValidId(campaignId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(campaignId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'title', 'subtitle', 'placement', 'targetAudience', 'status', 'budgetUsd', 'impressions', 'clicks', 'ctaLabel', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'subtitle', 'placement', 'targetAudience', 'status', 'budgetUsd', 'impressions', 'clicks', 'ctaLabel', 'createdAt', 'updatedAt']) &&
+                         isValidAdCampaign(incoming());
+
+        allow update: if isValidId(userId) &&
+                         isValidId(campaignId) &&
+                         isOwner(userId) &&
+                         isValidAdCampaign(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status != 'ENDED' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'placement', 'targetAudience', 'status', 'budgetUsd', 'impressions', 'clicks', 'ctaLabel', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(campaignId) && isOwner(userId);
+      }
+
+      match /privacy_logs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(logId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'action', 'detail', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'action', 'detail', 'createdAt']) &&
+                         isValidPrivacyLog(incoming());
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+      }
+    }
+  }
+}

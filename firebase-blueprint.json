@@ -1,0 +1,190 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated CareDesk user profile",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "email": { "type": "string", "description": "User email address" },
+        "role": { "type": "string", "enum": ["PATIENT_STAFF", "ADMIN"], "description": "Workspace role" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Per-user language, theme, and hard privacy controls",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "darkTheme": { "type": "boolean" },
+        "languageCode": { "type": "string" },
+        "privacyModeEnabled": { "type": "boolean" },
+        "maskPatientData": { "type": "boolean" },
+        "secureScreenEnabled": { "type": "boolean" },
+        "autoLockEnabled": { "type": "boolean" },
+        "pinEnabled": { "type": "boolean" },
+        "pinSalt": { "type": "string" },
+        "pinHash": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "darkTheme", "languageCode", "privacyModeEnabled", "maskPatientData", "secureScreenEnabled", "autoLockEnabled", "pinEnabled", "updatedAt"]
+    },
+    "SerialBooking": {
+      "title": "SerialBooking",
+      "description": "Patient serial number booking linked to a specific doctor",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "serialNumber": { "type": "string" },
+        "serialSequence": { "type": "integer" },
+        "departmentId": { "type": "string" },
+        "departmentName": { "type": "string" },
+        "doctorId": { "type": "string" },
+        "doctorName": { "type": "string" },
+        "doctorRoom": { "type": "string" },
+        "patientName": { "type": "string" },
+        "patientAge": { "type": "integer" },
+        "patientPhone": { "type": "string" },
+        "visitDate": { "type": "string" },
+        "timeSlot": { "type": "string" },
+        "reason": { "type": "string" },
+        "urgency": { "type": "string", "enum": ["ROUTINE", "PRIORITY", "URGENT"] },
+        "status": { "type": "string", "enum": ["CONFIRMED", "CHECKED_IN", "COMPLETED", "CANCELLED"] },
+        "doctorMessageId": { "type": "string" },
+        "doctorMessageStatus": { "type": "string", "enum": ["DELIVERED", "READ", "ACKNOWLEDGED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "serialNumber", "serialSequence", "departmentId", "departmentName", "doctorId", "doctorName", "doctorRoom", "patientName", "patientAge", "patientPhone", "visitDate", "timeSlot", "reason", "urgency", "status", "doctorMessageId", "doctorMessageStatus", "createdAt", "updatedAt"]
+    },
+    "DoctorMessage": {
+      "title": "DoctorMessage",
+      "description": "Notification message sent directly to the booked doctor",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "bookingId": { "type": "string" },
+        "serialNumber": { "type": "string" },
+        "doctorId": { "type": "string" },
+        "doctorName": { "type": "string" },
+        "departmentName": { "type": "string" },
+        "patientDisplay": { "type": "string" },
+        "reason": { "type": "string" },
+        "urgency": { "type": "string", "enum": ["ROUTINE", "PRIORITY", "URGENT"] },
+        "messageBody": { "type": "string" },
+        "deliveryStatus": { "type": "string", "enum": ["DELIVERED", "READ", "ACKNOWLEDGED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "bookingId", "serialNumber", "doctorId", "doctorName", "departmentName", "patientDisplay", "reason", "urgency", "messageBody", "deliveryStatus", "createdAt", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "IT officer contact, doctor problem report, or instant helpline escalation",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["IT_OFFICER", "DOCTOR", "HELPLINE"] },
+        "targetName": { "type": "string" },
+        "category": { "type": "string" },
+        "priority": { "type": "string", "enum": ["NORMAL", "HIGH", "URGENT"] },
+        "subject": { "type": "string" },
+        "description": { "type": "string" },
+        "contactPhone": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "RESOLVED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "targetType", "targetName", "category", "priority", "subject", "description", "contactPhone", "status", "createdAt", "updatedAt"]
+    },
+    "StoreUpdate": {
+      "title": "StoreUpdate",
+      "description": "Medical store and pharmacy inventory or notice update",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["MEDICINE", "EQUIPMENT", "BLOOD_BANK", "SURGICAL", "NOTICE"] },
+        "itemName": { "type": "string" },
+        "stockStatus": { "type": "string", "enum": ["IN_STOCK", "RESTOCKED", "LOW_STOCK", "OUT_OF_STOCK"] },
+        "quantityLabel": { "type": "string" },
+        "unitPrice": { "type": "string" },
+        "note": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "category", "itemName", "stockStatus", "quantityLabel", "unitPrice", "note", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "AdCampaign": {
+      "title": "AdCampaign",
+      "description": "Hospital dashboard promotional or health awareness ads campaign",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "placement": { "type": "string", "enum": ["HOME_BANNER", "SERIAL_SLIP", "DEPARTMENT_TOP", "STORE_FEED"] },
+        "targetAudience": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAUSED", "ENDED"] },
+        "budgetUsd": { "type": "number" },
+        "impressions": { "type": "integer" },
+        "clicks": { "type": "integer" },
+        "ctaLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "subtitle", "placement", "targetAudience", "status", "budgetUsd", "impressions", "clicks", "ctaLabel", "createdAt", "updatedAt"]
+    },
+    "PrivacyLog": {
+      "title": "PrivacyLog",
+      "description": "Immutable audit event for privacy, bookings, and doctor dispatches",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "action": { "type": "string" },
+        "detail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "action", "detail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile document"
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "User preferences including dark/light theme, language code, and hard privacy lock settings"
+    },
+    "/users/{userId}/serial_bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/SerialBooking" },
+      "description": "Patient serial bookings created by the authenticated user"
+    },
+    "/users/{userId}/doctor_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/DoctorMessage" },
+      "description": "Direct doctor notification messages generated on serial booking"
+    },
+    "/users/{userId}/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "IT officer tickets, doctor contact reports, and instant helpline escalations"
+    },
+    "/users/{userId}/store_updates/{updateId}": {
+      "schema": { "$ref": "#/entities/StoreUpdate" },
+      "description": "Medical store inventory updates and notices"
+    },
+    "/users/{userId}/ads_campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/AdCampaign" },
+      "description": "Dashboard ads campaigns"
+    },
+    "/users/{userId}/privacy_logs/{logId}": {
+      "schema": { "$ref": "#/entities/PrivacyLog" },
+      "description": "Privacy and security audit events"
+    }
+  }
+}
